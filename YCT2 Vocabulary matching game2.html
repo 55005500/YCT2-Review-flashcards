@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YCT 2 MASTER - Ultimate Match Game</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap');
+        body { 
+            font-family: 'Noto Sans KR', sans-serif; 
+            background-color: #fffbeb; 
+            overflow-x: hidden;
+        }
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 1.5rem;
+        }
+        @media (max-width: 768px) {
+            .card-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 1rem;
+            }
+        }
+        .shake {
+            animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both;
+        }
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-1px, 0, 0); }
+            20%, 80% { transform: translate3d(2px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+            40%, 60% { transform: translate3d(4px, 0, 0); }
+        }
+        .success-pop {
+            animation: success-pop 0.4s ease-out forwards;
+        }
+        @keyframes success-pop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); filter: brightness(1.2); }
+            100% { transform: scale(0); opacity: 0; visibility: hidden; }
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        const Icon = ({ name, size = 24, className = "" }) => {
+            useEffect(() => {
+                if (window.lucide) window.lucide.createIcons();
+            }, [name]);
+            return <i data-lucide={name} style={{width: size, height: size}} className={className}></i>;
+        };
+
+        const CATEGORIES = [
+            { id: 'greeting', name: '인사 / 인칭', emoji: '👋', color: 'bg-red-500' },
+            { id: 'numbers', name: '숫자 / 시간', emoji: '🔢', color: 'bg-blue-500' },
+            { id: 'body', name: '신체 / 상태', emoji: '👂', color: 'bg-pink-500' },
+            { id: 'family', name: '가족 / 사람', emoji: '👨‍👩‍👧‍👦', color: 'bg-amber-500' },
+            { id: 'food', name: '음식 / 생활', emoji: '🍎', color: 'bg-green-500' },
+            { id: 'nature', name: '동물 / 자연', emoji: '🐼', color: 'bg-emerald-500' },
+            { id: 'school', name: '학교 / 사물', emoji: '🏫', color: 'bg-purple-500' },
+            { id: 'actions', name: '동사 / 행동', emoji: '🏃', color: 'bg-orange-500' },
+            { id: 'places', name: '장소 / 방향', emoji: '📍', color: 'bg-teal-500' },
+        ];
+
+        const VOCAB_DATA = {
+            greeting: [
+                { zh: '你好', py: 'nǐhǎo', en: 'hello', emoji: '👋' },
+                { zh: '再见', py: 'zàijiàn', en: 'goodbye', emoji: '🙋' },
+                { zh: '谢谢', py: 'xièxie', en: 'thanks', emoji: '🙏' },
+                { zh: '不客气', py: 'búkèqi', en: 'welcome', emoji: '😊' },
+                { zh: '对不起', py: 'duìbuqǐ', en: 'sorry', emoji: '🙇' },
+                { zh: '没关系', py: 'méiguānxi', en: 'its okay', emoji: '👌' },
+                { zh: '我', py: 'wǒ', en: 'i', emoji: '👤' },
+                { zh: '你', py: 'nǐ', en: 'you', emoji: '👈' },
+                { zh: '他', py: 'tā', en: 'he', emoji: '👨' },
+                { zh: '她', py: 'tā', en: 'she', emoji: '👩' },
+                { zh: '我们', py: 'wǒmen', en: 'we', emoji: '👥' },
+                { zh: '叫', py: 'jiào', en: 'be called', emoji: '📢' },
+                { zh: '什么', py: 'shénme', en: 'what', emoji: '❓' },
+                { zh: '名字', py: 'míngzi', en: 'name', emoji: '🏷️' },
+                { zh: '谁', py: 'shéi', en: 'who', emoji: '👤' },
+                { zh: '几', py: 'jǐ', en: 'how many', emoji: '🔢' },
+            ],
+            numbers: [
+                { zh: '一', py: 'yī', en: 'one', emoji: '1️⃣' },
+                { zh: '二', py: 'èr', en: 'two', emoji: '2️⃣' },
+                { zh: '三', py: 'sān', en: 'three', emoji: '3️⃣' },
+                { zh: '四', py: 'sì', en: 'four', emoji: '4️⃣' },
+                { zh: '五', py: 'wǔ', en: 'five', emoji: '5️⃣' },
+                { zh: '六', py: 'liù', en: 'six', emoji: '6️⃣' },
+                { zh: '七', py: 'qī', en: 'seven', emoji: '7️⃣' },
+                { zh: '八', py: 'bā', en: 'eight', emoji: '8️⃣' },
+                { zh: '九', py: 'jiǔ', en: 'nine', emoji: '9️⃣' },
+                { zh: '十', py: 'shí', en: 'ten', emoji: '🔟' },
+                { zh: '百', py: 'bǎi', en: 'hundred', emoji: '💯' },
+                { zh: '年', py: 'nián', en: 'year', emoji: '📅' },
+                { zh: '月', py: 'yuè', en: 'month', emoji: '🌙' },
+                { zh: '号', py: 'hào', en: 'date', emoji: '🔢' },
+                { zh: '星期', py: 'xīngqī', en: 'week', emoji: '📆' },
+                { zh: '点', py: 'diǎn', en: 'o clock', emoji: '⏰' },
+                { zh: '分钟', py: 'fēnzhōng', en: 'minute', emoji: '⌛' },
+                { zh: '现在', py: 'xiànzài', en: 'now', emoji: '📍' },
+            ],
+            body: [
+                { zh: '头发', py: 'tóufa', en: 'hair', emoji: '💇' },
+                { zh: '眼睛', py: 'yǎnjing', en: 'eye', emoji: '👁️' },
+                { zh: '耳朵', py: 'ěrduo', en: 'ear', emoji: '👂' },
+                { zh: '鼻子', py: 'bízi', en: 'nose', emoji: '👃' },
+                { zh: '嘴', py: 'zuǐ', en: 'mouth', emoji: '👄' },
+                { zh: '手', py: 'shǒu', en: 'hand', emoji: '✋' },
+                { zh: '脚', py: 'jiǎo', en: 'foot', emoji: '👣' },
+                { zh: '个子', py: 'gèzi', en: 'height', emoji: '📏' },
+                { zh: '高', py: 'gāo', en: 'tall', emoji: '🦒' },
+                { zh: '矮', py: 'ǎi', en: 'short', emoji: '📉' },
+                { zh: '长', py: 'cháng', en: 'long', emoji: '↔️' },
+                { zh: '短', py: 'duǎn', en: 'short', emoji: '↔️' },
+                { zh: '大', py: 'dà', en: 'big', emoji: '🐘' },
+                { zh: '小', py: 'xiǎo', en: 'small', emoji: '🐭' },
+                { zh: '多', py: 'duō', en: 'many', emoji: '🔢' },
+                { zh: '少', py: 'shǎo', en: 'few', emoji: '🤏' },
+                { zh: '好', py: 'hǎo', en: 'good', emoji: '👍' },
+            ],
+            family: [
+                { zh: '爸爸', py: 'bàba', en: 'dad', emoji: '👨' },
+                { zh: '妈妈', py: 'māma', en: 'mom', emoji: '👩' },
+                { zh: '哥哥', py: 'gēge', en: 'elder brother', emoji: '👦' },
+                { zh: '姐姐', py: 'jiějie', en: 'elder sister', emoji: '👧' },
+                { zh: '弟弟', py: 'dìdi', en: 'younger brother', emoji: '👶' },
+                { zh: '妹妹', py: 'mèimei', en: 'younger sister', emoji: '🧒' },
+                { zh: '爷爷', py: 'yéye', en: 'grandpa', emoji: '👴' },
+                { zh: '奶奶', py: 'nǎinai', en: 'grandma', emoji: '👵' },
+                { zh: '老师', py: 'lǎoshī', en: 'teacher', emoji: '👨‍🏫' },
+                { zh: '学生', py: 'xuésheng', en: 'student', emoji: '🧑‍🎓' },
+                { zh: '同学', py: 'tóngxué', en: 'classmate', emoji: '🎒' },
+                { zh: '朋友', py: 'péngyou', en: 'friend', emoji: '🤝' },
+                { zh: '医生', py: 'yīshēng', en: 'doctor', emoji: '🩺' },
+                { zh: '中国人', py: 'zhōngguórén', en: 'chinese', emoji: '🇨🇳' },
+                { zh: '美国人', py: 'měiguórén', en: 'american', emoji: '🇺🇸' },
+                { zh: '人', py: 'rén', en: 'person', emoji: '👤' },
+                { zh: '岁', py: 'suì', en: 'years old', emoji: '🎂' },
+            ],
+            food: [
+                { zh: '米饭', py: 'mǐfàn', en: 'rice', emoji: '🍚' },
+                { zh: '面条', py: 'miàntiáo', en: 'noodles', emoji: '🍜' },
+                { zh: '饺子', py: 'jiǎozi', en: 'dumpling', emoji: '🥟' },
+                { zh: '包子', py: 'bāozi', en: 'steamed bun', emoji: '🍞' },
+                { zh: '面包', py: 'miànbāo', en: 'bread', emoji: '🍞' },
+                { zh: '鸡蛋', py: 'jīdàn', en: 'egg', emoji: '🥚' },
+                { zh: '肉', py: 'ròu', en: 'meat', emoji: '🥩' },
+                { zh: '水', py: 'shuǐ', en: 'water', emoji: '💧' },
+                { zh: '牛奶', py: 'niúnǎi', en: 'milk', emoji: '🥛' },
+                { zh: '果汁', py: 'guǒzhī', en: 'juice', emoji: '🍹' },
+                { zh: '茶', py: 'chá', en: 'tea', emoji: '🍵' },
+                { zh: '苹果', py: 'píngguǒ', en: 'apple', emoji: '🍎' },
+                { zh: '香蕉', py: 'xiāngjiāo', en: 'banana', emoji: '🍌' },
+                { zh: '西瓜', py: 'xīguā', en: 'watermelon', emoji: '🍉' },
+                { zh: '喝', py: 'hē', en: 'drink', emoji: '🥤' },
+                { zh: '吃', py: 'chī', en: 'eat', emoji: '😋' },
+            ],
+            nature: [
+                { zh: '猫', py: 'māo', en: 'cat', emoji: '🐱' },
+                { zh: '狗', py: 'gǒu', en: 'dog', emoji: '🐶' },
+                { zh: '鸟', py: 'niǎo', en: 'bird', emoji: '🐦' },
+                { zh: '鱼', py: 'yú', en: 'fish', emoji: '🐟' },
+                { zh: '熊猫', py: 'xióngmāo', en: 'panda', emoji: '🐼' },
+                { zh: '老虎', py: 'lǎohǔ', en: 'tiger', emoji: '🐯' },
+                { zh: '大象', py: 'dàxiàng', en: 'elephant', emoji: '🐘' },
+                { zh: '马', py: 'mǎ', en: 'horse', emoji: '🐴' },
+                { zh: '太阳', py: 'tàiyáng', en: 'sun', emoji: '☀️' },
+                { zh: '月亮', py: 'yuèliang', en: 'moon', emoji: '🌙' },
+                { zh: '天', py: 'tiān', en: 'sky', emoji: '☁️' },
+                { zh: '云', py: 'yún', en: 'cloud', emoji: '☁️' },
+                { zh: '雨', py: 'yǔ', en: 'rain', emoji: '🌧️' },
+                { zh: '水', py: 'shuǐ', en: 'water', emoji: '🌊' },
+                { zh: '山', py: 'shān', en: 'mountain', emoji: '⛰️' },
+                { zh: '草', py: 'cǎo', en: 'grass', emoji: '🌱' },
+                { zh: '花', py: 'huā', en: 'flower', emoji: '🌸' },
+            ],
+            school: [
+                { zh: '学校', py: 'xuéxiào', en: 'school', emoji: '🏫' },
+                { zh: '教室', py: 'jiàoshì', en: 'classroom', emoji: '🏢' },
+                { zh: '桌子', py: 'zhuōzi', en: 'desk', emoji: '🪑' },
+                { zh: '椅子', py: 'yǐzi', en: 'chair', emoji: '🪑' },
+                { zh: '书', py: 'shū', en: 'book', emoji: '📖' },
+                { zh: '书包', py: 'shūbāo', en: 'bag', emoji: '🎒' },
+                { zh: '本子', py: 'běnzi', en: 'notebook', emoji: '📓' },
+                { zh: '铅笔', py: 'qiānbǐ', en: 'pencil', emoji: '✏️' },
+                { zh: '电视', py: 'diànshì', en: 'tv', emoji: '📺' },
+                { zh: '电脑', py: 'diànnǎo', en: 'computer', emoji: '💻' },
+                { zh: '衣服', py: 'yīfu', en: 'clothes', emoji: '👕' },
+                { zh: '裤子', py: 'kùzi', en: 'pants', emoji: '👖' },
+                { zh: '鞋', py: 'xié', en: 'shoes', emoji: '👟' },
+                { zh: '汉语', py: 'hànyǔ', en: 'chinese language', emoji: '🇨🇳' },
+                { zh: '汉字', py: 'hànzì', en: 'characters', emoji: '🀄' },
+                { zh: '画儿', py: 'huàr', en: 'picture', emoji: '🖼️' },
+            ],
+            actions: [
+                { zh: '看', py: 'kàn', en: 'look', emoji: '👀' },
+                { zh: '听', py: 'tīng', en: 'listen', emoji: '👂' },
+                { zh: '说', py: 'shuō', en: 'speak', emoji: '💬' },
+                { zh: '读', py: 'dú', en: 'read', emoji: '📖' },
+                { zh: '写', py: 'xiě', en: 'write', emoji: '✍️' },
+                { zh: '去', py: 'qù', en: 'go', emoji: '🏃' },
+                { zh: '来', py: 'lái', en: 'come', emoji: '🚶' },
+                { zh: '坐', py: 'zuò', en: 'sit', emoji: '🧘' },
+                { zh: '站', py: 'zhàn', en: 'stand', emoji: '🧍' },
+                { zh: '跑', py: 'pǎo', en: 'run', emoji: '🏃‍♂️' },
+                { zh: '跳', py: 'tiào', en: 'jump', emoji: '🦘' },
+                { zh: '玩儿', py: 'wánr', en: 'play', emoji: '🎮' },
+                { zh: '爱', py: 'ài', en: 'love', emoji: '❤️' },
+                { zh: '喜欢', py: 'xǐhuan', en: 'like', emoji: '👍' },
+                { zh: '有', py: 'yǒu', en: 'have', emoji: '🤲' },
+                { zh: '没有', py: 'méiyǒu', en: 'dont have', emoji: '🚫' },
+                { zh: '觉得', py: 'juéde', en: 'think', emoji: '💭' },
+            ],
+            places: [
+                { zh: '家', py: 'jiā', en: 'home', emoji: '🏠' },
+                { zh: '商店', py: 'shāngdiàn', en: 'shop', emoji: '🛒' },
+                { zh: '医院', py: 'yīyuàn', en: 'hospital', emoji: '🏥' },
+                { zh: '公园', py: 'gōngyuán', en: 'park', emoji: '🌳' },
+                { zh: '房间', py: 'fángjiān', en: 'room', emoji: '🛌' },
+                { zh: '这里', py: 'zhèlǐ', en: 'here', emoji: '📍' },
+                { zh: '那里', py: 'nàlǐ', en: 'there', emoji: '📍' },
+                { zh: '上', py: 'shàng', en: 'up', emoji: '⬆️' },
+                { zh: '下', py: 'xià', en: 'down', emoji: '⬇️' },
+                { zh: '左', py: 'zuǒ', en: 'left', emoji: '⬅️' },
+                { zh: '右', py: 'yòu', en: 'right', emoji: '➡️' },
+                { zh: '里', py: 'lǐ', en: 'inside', emoji: '📦' },
+                { zh: '外', py: 'wài', en: 'outside', emoji: '🚪' },
+                { zh: '前', py: 'qián', en: 'front', emoji: '⏩' },
+                { zh: '后', py: 'hòu', en: 'back', emoji: '⏪' },
+                { zh: '北京', py: 'běijīng', en: 'beijing', emoji: '🏯' },
+            ],
+        };
+
+        const App = () => {
+            const [view, setView] = useState('category');
+            const [selectedCategory, setSelectedCategory] = useState(null);
+            const [cards, setCards] = useState([]);
+            const [selectedCards, setSelectedCards] = useState([]); 
+            const [matchedCards, setMatchedCards] = useState([]); 
+            const [shakingCards, setShakingCards] = useState([]);
+            const [timer, setTimer] = useState(0);
+            const [isActive, setIsActive] = useState(false);
+            const timerRef = useRef(null);
+
+            const speak = (text) => {
+                window.speechSynthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'zh-CN';
+                utterance.rate = 0.8;
+                window.speechSynthesis.speak(utterance);
+            };
+
+            const initGame = (catId) => {
+                const vocab = VOCAB_DATA[catId];
+                // 게임성을 위해 해당 카테고리 중 8쌍(16장)만 무작위로 추출
+                const subset = [...vocab].sort(() => 0.5 - Math.random()).slice(0, 8);
+                
+                const gameCards = [];
+                subset.forEach((item, idx) => {
+                    // 카드 1: 그림 + 한자 + 수동 음원버튼
+                    gameCards.push({
+                        id: `A-${idx}`,
+                        matchId: idx,
+                        type: 'A',
+                        zh: item.zh,
+                        emoji: item.emoji,
+                        py: item.py,
+                        en: item.en
+                    });
+                    // 카드 2: 병음(소문자) + 뜻(소문자)
+                    gameCards.push({
+                        id: `B-${idx}`,
+                        matchId: idx,
+                        type: 'B',
+                        zh: item.zh,
+                        emoji: item.emoji,
+                        py: item.py,
+                        en: item.en
+                    });
+                });
+
+                setCards(gameCards.sort(() => 0.5 - Math.random()));
+                setSelectedCategory(catId);
+                setMatchedCards([]);
+                setSelectedCards([]);
+                setTimer(0);
+                setIsActive(true);
+                setView('game');
+            };
+
+            useEffect(() => {
+                if (isActive) {
+                    timerRef.current = setInterval(() => setTimer(t => t + 1), 1000);
+                } else {
+                    clearInterval(timerRef.current);
+                }
+                return () => clearInterval(timerRef.current);
+            }, [isActive]);
+
+            const handleCardClick = (card) => {
+                if (matchedCards.includes(card.id) || selectedCards.find(c => c.id === card.id) || selectedCards.length >= 2) return;
+
+                const newSelection = [...selectedCards, card];
+                setSelectedCards(newSelection);
+
+                if (newSelection.length === 2) {
+                    if (newSelection[0].matchId === newSelection[1].matchId) {
+                        setTimeout(() => {
+                            setMatchedCards(prev => [...prev, newSelection[0].id, newSelection[1].id]);
+                            setSelectedCards([]);
+                        }, 400);
+                    } else {
+                        setShakingCards([newSelection[0].id, newSelection[1].id]);
+                        setTimeout(() => {
+                            setShakingCards([]);
+                            setSelectedCards([]);
+                        }, 600);
+                    }
+                }
+            };
+
+            useEffect(() => {
+                if (cards.length > 0 && matchedCards.length === cards.length) {
+                    setIsActive(false);
+                    setTimeout(() => setView('result'), 1000);
+                }
+            }, [matchedCards, cards]);
+
+            const formatTime = (s) => {
+                const m = Math.floor(s / 60);
+                const ss = s % 60;
+                return `${m}:${ss < 10 ? '0' : ''}${ss}`;
+            };
+
+            return (
+                <div className="min-h-screen flex flex-col p-6 md:p-10">
+                    {/* Header */}
+                    <div className="max-w-7xl mx-auto w-full flex justify-between items-center mb-8">
+                        <div className="flex items-center gap-4">
+                            <div className="bg-amber-500 p-4 rounded-3xl text-white shadow-xl rotate-3">
+                                <Icon name="zap" size={32} />
+                            </div>
+                            <h1 className="text-4xl font-black text-amber-700 tracking-tight uppercase">YCT 2 MATCH</h1>
+                        </div>
+                        {view === 'game' && (
+                            <div className="bg-white px-8 py-3 rounded-full shadow-lg border-2 border-amber-100 flex flex-col items-center">
+                                <span className="text-[10px] font-black text-amber-300 uppercase">Timer</span>
+                                <span className="text-3xl font-black font-mono text-slate-700 leading-none">{formatTime(timer)}</span>
+                            </div>
+                        )}
+                        {view === 'game' && (
+                            <button onClick={() => setView('category')} className="text-slate-300 hover:text-red-500 transition-colors">
+                                <Icon name="x-circle" size={48} />
+                            </button>
+                        )}
+                    </div>
+
+                    <div className="flex-1 flex flex-col items-center justify-center max-w-7xl mx-auto w-full">
+                        
+                        {/* 1. Category Selection */}
+                        {view === 'category' && (
+                            <div className="grid grid-cols-2 lg:grid-cols-3 gap-6 w-full max-w-6xl">
+                                {CATEGORIES.map((cat) => (
+                                    <button
+                                        key={cat.id}
+                                        onClick={() => initGame(cat.id)}
+                                        className="p-8 rounded-[2.5rem] bg-white border-b-[10px] border-amber-50 shadow-2xl transition-all hover:-translate-y-2 active:translate-y-2 active:border-b-0 flex flex-col items-center justify-center gap-4 group"
+                                    >
+                                        <span className="text-[90px] group-hover:scale-110 transition-transform">{cat.emoji}</span>
+                                        <div className="text-center">
+                                            <span className="text-2xl font-black text-slate-700 uppercase block">{cat.name}</span>
+                                            <span className="text-sm font-bold text-amber-400">{VOCAB_DATA[cat.id].length} WORDS</span>
+                                        </div>
+                                    </button>
+                                ))}
+                            </div>
+                        )}
+
+                        {/* 2. Game Board */}
+                        {view === 'game' && (
+                            <div className="card-grid w-full max-w-6xl">
+                                {cards.map((card) => {
+                                    const isSelected = selectedCards.find(c => c.id === card.id);
+                                    const isMatched = matchedCards.includes(card.id);
+                                    const isShaking = shakingCards.includes(card.id);
+
+                                    return (
+                                        <div 
+                                            key={card.id}
+                                            onClick={() => handleCardClick(card)}
+                                            className={`
+                                                relative h-60 rounded-[2rem] p-5 shadow-xl transition-all duration-300 flex flex-col items-center justify-center cursor-pointer border-b-8
+                                                ${isMatched ? 'success-pop' : ''}
+                                                ${isSelected ? 'bg-amber-500 border-amber-700 scale-105 z-10' : 'bg-white border-slate-100 hover:shadow-2xl hover:-translate-y-1'}
+                                                ${isShaking ? 'shake bg-red-50 border-red-200' : ''}
+                                            `}
+                                        >
+                                            {card.type === 'A' ? (
+                                                <div className="flex flex-col items-center text-center w-full h-full justify-between">
+                                                    <span className="text-6xl">{card.emoji}</span>
+                                                    <h3 className={`font-black ${isSelected ? 'text-white' : 'text-slate-800'} text-4xl md:text-5xl tracking-tighter`}>{card.zh}</h3>
+                                                    {/* 음성 버튼 (수동) */}
+                                                    <button 
+                                                        onClick={(e) => { e.stopPropagation(); speak(card.zh); }}
+                                                        className={`p-3 rounded-full transition-all active:scale-90 ${isSelected ? 'bg-white/20 text-white' : 'bg-amber-50 text-amber-500 hover:bg-amber-100'}`}
+                                                    >
+                                                        <Icon name="volume-2" size={28} />
+                                                    </button>
+                                                </div>
+                                            ) : (
+                                                <div className="flex flex-col items-center text-center w-full gap-3">
+                                                    <p className={`text-2xl font-black tracking-widest lowercase ${isSelected ? 'text-amber-100' : 'text-amber-500'}`}>{card.py}</p>
+                                                    <h4 className={`text-3xl font-black lowercase leading-tight ${isSelected ? 'text-white' : 'text-slate-600'}`}>{card.en}</h4>
+                                                </div>
+                                            )}
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        )}
+
+                        {/* 3. Result Screen */}
+                        {view === 'result' && (
+                            <div className="bg-white p-12 rounded-[4rem] shadow-2xl border-b-[20px] border-amber-50 max-w-3xl w-full text-center flex flex-col items-center gap-10">
+                                <span className="text-[140px] animate-bounce">🥇</span>
+                                <h2 className="text-6xl font-black text-amber-600 tracking-tighter uppercase">MISSION CLEAR</h2>
+                                <div className="bg-amber-50 p-8 rounded-3xl border-4 border-amber-100">
+                                    <p className="text-amber-400 font-bold uppercase text-sm mb-1 tracking-widest">Clear Time</p>
+                                    <p className="text-7xl font-black text-slate-800 font-mono leading-none">{formatTime(timer)}</p>
+                                </div>
+                                <div className="flex gap-6 w-full max-w-md">
+                                    <button 
+                                        onClick={() => initGame(selectedCategory)}
+                                        className="flex-1 bg-amber-500 hover:bg-amber-600 text-white text-3xl font-black py-6 rounded-full shadow-2xl transition-all hover:scale-105 active:scale-95 border-b-8 border-amber-700"
+                                    >
+                                        RETRY
+                                    </button>
+                                    <button 
+                                        onClick={() => setView('category')}
+                                        className="flex-1 bg-slate-700 hover:bg-slate-800 text-white text-3xl font-black py-6 rounded-full shadow-2xl transition-all hover:scale-105 active:scale-95 border-b-8 border-slate-900"
+                                    >
+                                        MENU
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
