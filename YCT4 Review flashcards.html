@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YCT 4 MASTER - Final Complete Edition</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700;900&display=swap');
+        body { 
+            font-family: 'Noto Sans SC', sans-serif; 
+            overflow: hidden;
+            background-color: #eff6ff; 
+        }
+        .perspective-1000 { perspective: 2000px; }
+        .preserve-3d { transform-style: preserve-3d; }
+        .backface-hidden { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+        .rotate-y-180 { transform: rotateY(180deg); }
+        
+        @keyframes bounce-slow {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-20px); }
+        }
+        .animate-bounce-slow { animation: bounce-slow 3s ease-in-out infinite; }
+        
+        ::-webkit-scrollbar { width: 12px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; border: 3px solid transparent; background-clip: content-box; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+        
+        const Icon = ({ name, size = 24, className = "" }) => {
+            useEffect(() => {
+                if (window.lucide) window.lucide.createIcons();
+            }, [name]);
+            return <i data-lucide={name} style={{width: size, height: size}} className={className}></i>;
+        };
+
+        const App = () => {
+            const [view, setView] = useState('category');
+            const [selectedCat, setSelectedCat] = useState(null);
+            const [cardIndex, setCardIndex] = useState(0);
+            const [isFlipped, setIsFlipped] = useState(false);
+
+            const [zhVoice, setZhVoice] = useState(null);
+
+            useEffect(() => {
+                if (!window.speechSynthesis) return;
+                const loadVoices = () => {
+                    const voices = window.speechSynthesis.getVoices();
+                    const chinese = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('zh'));
+                    if (chinese) setZhVoice(chinese);
+                };
+                loadVoices();
+                window.speechSynthesis.onvoiceschanged = loadVoices;
+            }, []);
+
+            const speakChinese = (text) => {
+                if (!window.speechSynthesis) {
+                    alert('This browser does not support speech synthesis.');
+                    return;
+                }
+                if (!text) return;
+                const utter = new SpeechSynthesisUtterance(text);
+                utter.lang = 'zh-CN';
+                if (zhVoice) utter.voice = zhVoice;
+                utter.rate = 0.9;
+                utter.pitch = 1.0;
+                window.speechSynthesis.cancel();
+                window.speechSynthesis.speak(utter);
+            };
+
+            const toggleFullScreen = () => {
+                if (!document.fullscreenElement) {
+                    document.documentElement.requestFullscreen();
+                } else {
+                    if (document.exitFullscreen) document.exitFullscreen();
+                }
+            };
+
+            const categories = [
+                { id: 'A_C', name: 'A ~ C', icon: 'book-open', color: 'bg-red-100 border-red-300 text-red-800', emoji: '🔤' },
+                { id: 'D_F', name: 'D ~ F', icon: 'bookmark', color: 'bg-pink-100 border-pink-300 text-pink-800', emoji: '📘' },
+                { id: 'G_H', name: 'G ~ H', icon: 'compass', color: 'bg-green-100 border-green-300 text-green-800', emoji: '📗' },
+                { id: 'J_K', name: 'J ~ K', icon: 'map-pin', color: 'bg-purple-100 border-purple-300 text-purple-800', emoji: '📙' },
+                { id: 'L_M', name: 'L ~ M', icon: 'box', color: 'bg-yellow-100 border-yellow-300 text-yellow-800', emoji: '📕' },
+                { id: 'N_R', name: 'N ~ R', icon: 'calendar', color: 'bg-teal-100 border-teal-300 text-teal-800', emoji: '📒' },
+                { id: 'S_T', name: 'S ~ T', icon: 'play', color: 'bg-orange-100 border-orange-300 text-orange-800', emoji: '📚' },
+                { id: 'W_X', name: 'W ~ X', icon: 'star', color: 'bg-indigo-100 border-indigo-300 text-indigo-800', emoji: '🧩' },
+                { id: 'Y_Z', name: 'Y ~ Z', icon: 'layers', color: 'bg-blue-100 border-blue-300 text-blue-800', emoji: '✨' },
+            ];
+
+            const vocabulary = {
+                A_C: [
+                    { zh: '阿姨', py: 'āyí', en: 'aunt; mrs.', emoji: '👩' },
+                    { zh: '矮', py: 'ǎi', en: 'short', emoji: '📏' },
+                    { zh: '爱', py: 'ài', en: 'love', emoji: '❤️' },
+                    { zh: '安静', py: 'ānjìng', en: 'quiet', emoji: '🤫' },
+                    { zh: '安全', py: 'ānquán', en: 'safe', emoji: '🛡️' },
+                    { zh: '八', py: 'bā', en: 'eight', emoji: '8️⃣' },
+                    { zh: '爸爸', py: 'bàba', en: 'father; daddy', emoji: '👨' },
+                    { zh: '白', py: 'bái', en: 'white', emoji: '⚪' },
+                    { zh: '百', py: 'bǎi', en: 'hundred', emoji: '💯' },
+                    { zh: '搬', py: 'bān', en: 'move', emoji: '📦' },
+                    { zh: '半', py: 'bàn', en: 'half', emoji: '🌗' },
+                    { zh: '办法', py: 'bànfǎ', en: 'way; method', emoji: '💡' },
+                    { zh: '帮助', py: 'bāngzhù', en: 'help', emoji: '🤝' },
+                    { zh: '包子', py: 'bāozi', en: 'steamed bun', emoji: '🥟' },
+                    { zh: '饱', py: 'bǎo', en: 'full', emoji: '🫃' },
+                    { zh: '报纸', py: 'bàozhǐ', en: 'newspaper', emoji: '📰' },
+                    { zh: '杯子', py: 'bēizi', en: 'cup', emoji: '🥤' },
+                    { zh: '北方', py: 'běifāng', en: 'north', emoji: '🧭' },
+                    { zh: '北京', py: 'Běijīng', en: 'beijing', emoji: '🏮' },
+                    { zh: '鼻子', py: 'bízi', en: 'nose', emoji: '👃' },
+                    { zh: '比赛', py: 'bǐsài', en: 'match', emoji: '🏆' },
+                    { zh: '必须', py: 'bìxū', en: 'must', emoji: '❗' },
+                    { zh: '毕业', py: 'bìyè', en: 'graduate', emoji: '🎓' },
+                    { zh: '变化', py: 'biànhuà', en: 'change', emoji: '🔄' },
+                    { zh: '表演', py: 'biǎoyǎn', en: 'perform', emoji: '🎭' },
+                    { zh: '别人', py: 'biérén', en: 'other people', emoji: '👥' },
+                    { zh: '冰激凌', py: 'bīngjīlíng', en: 'ice cream', emoji: '🍦' },
+                    { zh: '冰箱', py: 'bīngxiāng', en: 'refrigerator', emoji: '🧊' },
+                    { zh: '饼干', py: 'bǐnggān', en: 'biscuit', emoji: '🍪' },
+                    { zh: '猜', py: 'cāi', en: 'guess', emoji: '🤔' },
+                    { zh: '菜', py: 'cài', en: 'dish', emoji: '🥗' },
+                    { zh: '参观', py: 'cānguān', en: 'visit', emoji: '🏛️' },
+                    { zh: '参加', py: 'cānjiā', en: 'join; attend', emoji: '🙋' },
+                    { zh: '草地', py: 'cǎodì', en: 'grass', emoji: '🌱' },
+                    { zh: '层', py: 'céng', en: 'floor', emoji: '🏢' },
+                    { zh: '茶', py: 'chá', en: 'tea', emoji: '🍵' },
+                    { zh: '长', py: 'cháng', en: 'long', emoji: '↔️' },
+                    { zh: '长城', py: 'Chángchéng', en: 'the great wall', emoji: '🏯' },
+                    { zh: '尝', py: 'cháng', en: 'taste', emoji: '😋' },
+                    { zh: '唱歌', py: 'chànggē', en: 'sing', emoji: '🎤' },
+                    { zh: '超市', py: 'chāoshì', en: 'supermarket', emoji: '🛒' },
+                    { zh: '车站', py: 'chēzhàn', en: 'station', emoji: '🚉' },
+                    { zh: '成绩', py: 'chéngjì', en: 'score', emoji: '💯' },
+                    { zh: '吃', py: 'chī', en: 'eat', emoji: '🍴' },
+                    { zh: '迟到', py: 'chídào', en: 'late', emoji: '⏰' },
+                    { zh: '虫子', py: 'chóngzi', en: 'worm', emoji: '🐛' },
+                    { zh: '出发', py: 'chūfā', en: 'set out', emoji: '🚀' },
+                    { zh: '初中', py: 'chūzhōng', en: 'junior school', emoji: '🏫' },
+                    { zh: '除了', py: 'chúle', en: 'except', emoji: '➖' },
+                    { zh: '穿', py: 'chuān', en: 'wear', emoji: '🧥' },
+                    { zh: '窗户', py: 'chuānghù', en: 'window', emoji: '🪟' },
+                    { zh: '床', py: 'chuáng', en: 'bed', emoji: '🛏️' },
+                    { zh: '春季', py: 'chūnjì', en: 'spring', emoji: '🌸' },
+                    { zh: '词典', py: 'cídiǎn', en: 'dictionary', emoji: '📖' },
+                    { zh: '聪明', py: 'cōngmíng', en: 'smart', emoji: '🧠' },
+                    { zh: '错', py: 'cuò', en: 'wrong', emoji: '❌' },
+                ],
+                D_F: [
+                    { zh: '打电话', py: 'dǎ diànhuà', en: 'call', emoji: '📞' },
+                    { zh: '打篮球', py: 'dǎ lánqiú', en: 'play basketball', emoji: '🏀' },
+                    { zh: '打扰', py: 'dǎrǎo', en: 'bother', emoji: '🙇' },
+                    { zh: '打扫', py: 'dǎsǎo', en: 'clean', emoji: '🧹' },
+                    { zh: '打算', py: 'dǎsuàn', en: 'plan', emoji: '📝' },
+                    { zh: '打针', py: 'dǎzhēn', en: 'injection', emoji: '💉' },
+                    { zh: '大', py: 'dà', en: 'big', emoji: '🐘' },
+                    { zh: '大概', py: 'dàgài', en: 'about', emoji: '≈' },
+                    { zh: '大海', py: 'dàhǎi', en: 'sea', emoji: '🌊' },
+                    { zh: '大家', py: 'dàjiā', en: 'everyone', emoji: '👨‍👩‍👧‍👦' },
+                    { zh: '大象', py: 'dàxiàng', en: 'elephant', emoji: '🐘' },
+                    { zh: '带', py: 'dài', en: 'take; bring', emoji: '🎒' },
+                    { zh: '戴', py: 'dài', en: 'wear', emoji: '🕶️' },
+                    { zh: '担心', py: 'dānxīn', en: 'worried', emoji: '😟' },
+                    { zh: '蛋糕', py: 'dàngāo', en: 'cake', emoji: '🍰' },
+                    { zh: '但是', py: 'dànshì', en: 'but', emoji: '↪️' },
+                    { zh: '当然', py: 'dāngrán', en: 'of course', emoji: '👌' },
+                    { zh: '到处', py: 'dàochù', en: 'everywhere', emoji: '🌐' },
+                    { zh: '等', py: 'děng', en: 'wait', emoji: '⏳' },
+                    { zh: '弟弟', py: 'dìdi', en: 'younger brother', emoji: '🧒' },
+                    { zh: '地铁', py: 'dìtiě', en: 'subway', emoji: '🚇' },
+                    { zh: '地图', py: 'dìtú', en: 'map', emoji: '🗺️' },
+                    { zh: '地址', py: 'dìzhǐ', en: 'address', emoji: '📍' },
+                    { zh: '第一', py: 'dì-yī', en: 'first', emoji: '🥇' },
+                    { zh: '电灯', py: 'diàndēng', en: 'lamp', emoji: '💡' },
+                    { zh: '电脑', py: 'diànnǎo', en: 'computer', emoji: '💻' },
+                    { zh: '电视', py: 'diànshì', en: 'television', emoji: '📺' },
+                    { zh: '电梯', py: 'diàntī', en: 'elevator', emoji: '🛗' },
+                    { zh: '电影', py: 'diànyǐng', en: 'movie', emoji: '🎬' },
+                    { zh: '电子邮件', py: 'diànzǐ yóujiàn', en: 'e-mail', emoji: '📧' },
+                    { zh: '丢', py: 'diū', en: 'throw; lose', emoji: '🗑️' },
+                    { zh: '东', py: 'dōng', en: 'east', emoji: '➡️' },
+                    { zh: '东西', py: 'dōngxi', en: 'thing', emoji: '📦' },
+                    { zh: '冬', py: 'dōng', en: 'winter', emoji: '❄️' },
+                    { zh: '懂', py: 'dǒng', en: 'understand', emoji: '💡' },
+                    { zh: '动物园', py: 'dòngwùyuán', en: 'zoo', emoji: '🦁' },
+                    { zh: '读', py: 'dú', en: 'read', emoji: '📖' },
+                    { zh: '肚子', py: 'dùzi', en: 'belly', emoji: '🤰' },
+                    { zh: '短', py: 'duǎn', en: 'short', emoji: '✂️' },
+                    { zh: '锻炼', py: 'duànliàn', en: 'exercise', emoji: '🏋️' },
+                    { zh: '对不起', py: 'duìbuqǐ', en: 'sorry', emoji: '🙇' },
+                    { zh: '多少', py: 'duōshao', en: 'how many', emoji: '🔢' },
+                    { zh: '饿', py: 'è', en: 'hungry', emoji: '🤤' },
+                    { zh: '儿子', py: 'érzi', en: 'son', emoji: '👦' },
+                    { zh: '耳朵', py: 'ěrduo', en: 'ear', emoji: '👂' },
+                    { zh: '发烧', py: 'fāshāo', en: 'fever', emoji: '🤒' },
+                    { zh: '方便', py: 'fāngbiàn', en: 'convenient', emoji: '👌' },
+                    { zh: '房间', py: 'fángjiān', en: 'room', emoji: '🛌' },
+                    { zh: '放假', py: 'fàngjià', en: 'holiday', emoji: '🏖️' },
+                    { zh: '非常', py: 'fēicháng', en: 'very', emoji: '🔥' },
+                    { zh: '飞机', py: 'fēijī', en: 'airplane', emoji: '✈️' },
+                    { zh: '分钟', py: 'fēnzhōng', en: 'minute', emoji: '⏱️' },
+                    { zh: '服务员', py: 'fúwùyuán', en: 'waiter', emoji: '💁' },
+                    { zh: '附近', py: 'fùjìn', en: 'nearby', emoji: '📍' },
+                    { zh: '复习', py: 'fùxí', en: 'review', emoji: '📝' },
+                ],
+                G_H: [
+                    { zh: '干净', py: 'gānjìng', en: 'clean', emoji: '✨' },
+                    { zh: '敢', py: 'gǎn', en: 'dare', emoji: '💪' },
+                    { zh: '感冒', py: 'gǎnmào', en: 'have a cold', emoji: '🤧' },
+                    { zh: '感兴趣', py: 'gǎn xìngqù', en: 'interested', emoji: '🤩' },
+                    { zh: '刚才', py: 'gāngcái', en: 'just now', emoji: '⏱️' },
+                    { zh: '高', py: 'gāo', en: 'tall', emoji: '🏢' },
+                    { zh: '高兴', py: 'gāoxìng', en: 'happy', emoji: '😊' },
+                    { zh: '告诉', py: 'gàosu', en: 'tell', emoji: '🗣️' },
+                    { zh: '哥哥', py: 'gēge', en: 'older brother', emoji: '👦' },
+                    { zh: '个子', py: 'gèzi', en: 'height', emoji: '📏' },
+                    { zh: '功夫', py: 'gōngfu', en: 'kungfu', emoji: '🥋' },
+                    { zh: '公共汽车', py: 'gōnggòngqìchē', en: 'bus', emoji: '🚌' },
+                    { zh: '公斤', py: 'gōngjīn', en: 'kilogram', emoji: '⚖️' },
+                    { zh: '公里', py: 'gōnglǐ', en: 'kilometer', emoji: '🛣️' },
+                    { zh: '公园', py: 'gōngyuán', en: 'park', emoji: '🌳' },
+                    { zh: '工作', py: 'gōngzuò', en: 'work', emoji: '💼' },
+                    { zh: '狗', py: 'gǒu', en: 'dog', emoji: '🐶' },
+                    { zh: '够', py: 'gòu', en: 'enough', emoji: '👌' },
+                    { zh: '刮风', py: 'guāfēng', en: 'blow wind', emoji: '💨' },
+                    { zh: '挂', py: 'guà', en: 'hang', emoji: '🪝' },
+                    { zh: '关', py: 'guān', en: 'close', emoji: '🔒' },
+                    { zh: '贵', py: 'guì', en: 'expensive', emoji: '💎' },
+                    { zh: '国家', py: 'guójiā', en: 'country', emoji: '🌍' },
+                    { zh: '果汁', py: 'guǒzhī', en: 'juice', emoji: '🧃' },
+                    { zh: '孩子', py: 'háizi', en: 'children', emoji: '🧒' },
+                    { zh: '害怕', py: 'hàipà', en: 'afraid', emoji: '😨' },
+                    { zh: '寒假', py: 'hánjià', en: 'winter holiday', emoji: '☃️' },
+                    { zh: '汉语', py: 'Hànyǔ', en: 'chinese', emoji: '🀄' },
+                    { zh: '好吃', py: 'hǎochī', en: 'delicious', emoji: '😋' },
+                    { zh: '号码', py: 'hàomǎ', en: 'number', emoji: '🔢' },
+                    { zh: '喝', py: 'hē', en: 'drink', emoji: '🥤' },
+                    { zh: '合适', py: 'héshì', en: 'fit; suit', emoji: '👌' },
+                    { zh: '盒子', py: 'hézi', en: 'box', emoji: '📦' },
+                    { zh: '黑', py: 'hēi', en: 'black', emoji: '⚫' },
+                    { zh: '红', py: 'hóng', en: 'red', emoji: '🔴' },
+                    { zh: '猴子', py: 'hóuzi', en: 'monkey', emoji: '🐵' },
+                    { zh: '蝴蝶', py: 'húdié', en: 'butterfly', emoji: '🦋' },
+                    { zh: '护士', py: 'hùshi', en: 'nurse', emoji: '👩‍⚕️' },
+                    { zh: '互相', py: 'hùxiāng', en: 'mutual', emoji: '🤝' },
+                    { zh: '花', py: 'huā', en: 'flower', emoji: '🌸' },
+                    { zh: '画', py: 'huà', en: 'draw', emoji: '🎨' },
+                    { zh: '欢迎', py: 'huānyíng', en: 'welcome', emoji: '🤗' },
+                    { zh: '换', py: 'huàn', en: 'exchange', emoji: '💱' },
+                    { zh: '黄', py: 'huáng', en: 'yellow', emoji: '🟡' },
+                    { zh: '火车', py: 'huǒchē', en: 'train', emoji: '🚆' },
+                ],
+                J_K: [
+                    { zh: '鸡蛋', py: 'jīdàn', en: 'egg', emoji: '🥚' },
+                    { zh: '记得', py: 'jìde', en: 'remember', emoji: '🧠' },
+                    { zh: '坚持', py: 'jiānchí', en: 'insist', emoji: '✊' },
+                    { zh: '健康', py: 'jiànkāng', en: 'health', emoji: '💪' },
+                    { zh: '见面', py: 'jiànmiàn', en: 'meet', emoji: '🤝' },
+                    { zh: '将来', py: 'jiānglái', en: 'future', emoji: '🔮' },
+                    { zh: '教', py: 'jiāo', en: 'teach', emoji: '👨‍🏫' },
+                    { zh: '脚', py: 'jiǎo', en: 'foot', emoji: '🦶' },
+                    { zh: '饺子', py: 'jiǎozi', en: 'dumpling', emoji: '🥟' },
+                    { zh: '教室', py: 'jiàoshì', en: 'classroom', emoji: '🏫' },
+                    { zh: '节目', py: 'jiémù', en: 'program', emoji: '📺' },
+                    { zh: '节日', py: 'jiérì', en: 'festival', emoji: '🎉' },
+                    { zh: '姐姐', py: 'jiějie', en: 'older sister', emoji: '👧' },
+                    { zh: '借', py: 'jiè', en: 'borrow', emoji: '🤲' },
+                    { zh: '介绍', py: 'jièshào', en: 'introduce', emoji: '🙋' },
+                    { zh: '今天', py: 'jīntiān', en: 'today', emoji: '☀️' },
+                    { zh: '紧张', py: 'jǐnzhāng', en: 'nervous', emoji: '😰' },
+                    { zh: '经常', py: 'jīngcháng', en: 'often', emoji: '🔁' },
+                    { zh: '警察', py: 'jǐngchá', en: 'police', emoji: '👮' },
+                    { zh: '句子', py: 'jùzi', en: 'sentence', emoji: '💬' },
+                    { zh: '决定', py: 'juédìng', en: 'decide', emoji: '✅' },
+                    { zh: '开会', py: 'kāihuì', en: 'meeting', emoji: '👥' },
+                    { zh: '开始', py: 'kāishǐ', en: 'begin', emoji: '▶️' },
+                    { zh: '考试', py: 'kǎoshì', en: 'exam', emoji: '📝' },
+                    { zh: '烤鸭', py: 'kǎoyā', en: 'roast duck', emoji: '🍗' },
+                    { zh: '渴', py: 'kě', en: 'thirsty', emoji: '🥤' },
+                    { zh: '可爱', py: 'kě\'ài', en: 'cute', emoji: '🥰' },
+                    { zh: '空调', py: 'kōngtiáo', en: 'air-conditioner', emoji: '❄️' },
+                    { zh: '口', py: 'kǒu', en: 'mouth', emoji: '👄' },
+                    { zh: '哭', py: 'kū', en: 'cry', emoji: '😭' },
+                    { zh: '裤子', py: 'kùzi', en: 'trousers', emoji: '👖' },
+                    { zh: '快', py: 'kuài', en: 'fast', emoji: '⚡' },
+                    { zh: '快乐', py: 'kuàilè', en: 'happy', emoji: '🥳' },
+                    { zh: '筷子', py: 'kuàizi', en: 'chopsticks', emoji: '🥢' },
+                ],
+                L_M: [
+                    { zh: '辣', py: 'là', en: 'spicy', emoji: '🌶️' },
+                    { zh: '蓝', py: 'lán', en: 'blue', emoji: '🔵' },
+                    { zh: '老虎', py: 'lǎohǔ', en: 'tiger', emoji: '🐯' },
+                    { zh: '老师', py: 'lǎoshī', en: 'teacher', emoji: '👩‍🏫' },
+                    { zh: '累', py: 'lèi', en: 'tired', emoji: '😫' },
+                    { zh: '冷', py: 'lěng', en: 'cold', emoji: '🥶' },
+                    { zh: '离开', py: 'líkāi', en: 'leave', emoji: '👋' },
+                    { zh: '梨', py: 'lí', en: 'pear', emoji: '🍐' },
+                    { zh: '礼貌', py: 'lǐmào', en: 'polite', emoji: '🙇' },
+                    { zh: '礼物', py: 'lǐwù', en: 'gift', emoji: '🎁' },
+                    { zh: '厉害', py: 'lìhai', en: 'awesome', emoji: '🔥' },
+                    { zh: '联系', py: 'liánxì', en: 'contact', emoji: '📞' },
+                    { zh: '脸', py: 'liǎn', en: 'face', emoji: '😀' },
+                    { zh: '练习', py: 'liànxí', en: 'practice', emoji: '✍️' },
+                    { zh: '凉快', py: 'liángkuai', en: 'cool', emoji: '🍃' },
+                    { zh: '聊天儿', py: 'liáotiānr', en: 'chat', emoji: '💬' },
+                    { zh: '邻居', py: 'línjū', en: 'neighbor', emoji: '🏘️' },
+                    { zh: '流汗', py: 'liúhàn', en: 'sweat', emoji: '💦' },
+                    { zh: '楼', py: 'lóu', en: 'building', emoji: '🏢' },
+                    { zh: '旅游', py: 'lǚyóu', en: 'travel', emoji: '✈️' },
+                    { zh: '绿', py: 'lǜ', en: 'green', emoji: '🟢' },
+                    { zh: '妈妈', py: 'māma', en: 'mother', emoji: '👩' },
+                    { zh: '马虎', py: 'mǎhu', en: 'careless', emoji: '🤪' },
+                    { zh: '马上', py: 'mǎshàng', en: 'right now', emoji: '⏩' },
+                    { zh: '买', py: 'mǎi', en: 'buy', emoji: '🛍️' },
+                    { zh: '卖', py: 'mài', en: 'sell', emoji: '🏷️' },
+                    { zh: '慢', py: 'màn', en: 'slow', emoji: '🐢' },
+                    { zh: '忙', py: 'máng', en: 'busy', emoji: '🐝' },
+                    { zh: '猫', py: 'māo', en: 'cat', emoji: '🐱' },
+                    { zh: '玫瑰花', py: 'méiguīhuā', en: 'rose', emoji: '🌹' },
+                    { zh: '妹妹', py: 'mèimei', en: 'younger sister', emoji: '👶' },
+                    { zh: '门口', py: 'ménkǒu', en: 'doorway', emoji: '🚪' },
+                    { zh: '迷路', py: 'mílù', en: 'lost way', emoji: '🧭' },
+                    { zh: '米饭', py: 'mǐfàn', en: 'rice', emoji: '🍚' },
+                    { zh: '面包', py: 'miànbāo', en: 'bread', emoji: '🍞' },
+                    { zh: '面条', py: 'miàntiáo', en: 'noodle', emoji: '🍜' },
+                    { zh: '明白', py: 'míngbai', en: 'understand', emoji: '💡' },
+                    { zh: '明天', py: 'míngtiān', en: 'tomorrow', emoji: '🌅' },
+                    { zh: '名字', py: 'míngzi', en: 'name', emoji: '📛' },
+                ],
+                N_R: [
+                    { zh: '奶奶', py: 'nǎinai', en: 'grandmother', emoji: '👵' },
+                    { zh: '男', py: 'nán', en: 'male', emoji: '♂️' },
+                    { zh: '南', py: 'nán', en: 'south', emoji: '⬇️' },
+                    { zh: '难过', py: 'nánguò', en: 'sad', emoji: '😢' },
+                    { zh: '年轻', py: 'niánqīng', en: 'young', emoji: '🧑' },
+                    { zh: '鸟', py: 'niǎo', en: 'bird', emoji: '🐦' },
+                    { zh: '牛奶', py: 'niúnǎi', en: 'milk', emoji: '🥛' },
+                    { zh: '努力', py: 'nǔlì', en: 'work hard', emoji: '💪' },
+                    { zh: '女', py: 'nǚ', en: 'female', emoji: '♀️' },
+                    { zh: '女儿', py: 'nǚ\'ér', en: 'daughter', emoji: '👧' },
+                    { zh: '暖和', py: 'nuǎnhuo', en: 'warm', emoji: '☀️' },
+                    { zh: '爬山', py: 'páshān', en: 'climb mountain', emoji: '⛰️' },
+                    { zh: '排队', py: 'páiduì', en: 'queue up', emoji: '🚶' },
+                    { zh: '排球', py: 'páiqiú', en: 'volleyball', emoji: '🏐' },
+                    { zh: '盘子', py: 'pánzi', en: 'plate', emoji: '🍽️' },
+                    { zh: '胖', py: 'pàng', en: 'fat', emoji: '🐻' },
+                    { zh: '跑步', py: 'pǎobù', en: 'run', emoji: '🏃' },
+                    { zh: '朋友', py: 'péngyou', en: 'friend', emoji: '🤝' },
+                    { zh: '便宜', py: 'piányi', en: 'cheap', emoji: '🏷️' },
+                    { zh: '漂亮', py: 'piàoliang', en: 'beautiful', emoji: '✨' },
+                    { zh: '乒乓球', py: 'pīngpāngqiú', en: 'table tennis', emoji: '🏓' },
+                    { zh: '苹果', py: 'píngguǒ', en: 'apple', emoji: '🍎' },
+                    { zh: '葡萄', py: 'pútao', en: 'grape', emoji: '🍇' },
+                    { zh: '七', py: 'qī', en: 'seven', emoji: '7️⃣' },
+                    { zh: '奇怪', py: 'qíguài', en: 'weird', emoji: '🤨' },
+                    { zh: '骑马', py: 'qímǎ', en: 'ride a horse', emoji: '🐎' },
+                    { zh: '起床', py: 'qǐchuáng', en: 'get up', emoji: '🛏️' },
+                    { zh: '铅笔', py: 'qiānbǐ', en: 'pencil', emoji: '✏️' },
+                    { zh: '钱', py: 'qián', en: 'money', emoji: '💵' },
+                    { zh: '桥', py: 'qiáo', en: 'bridge', emoji: '🌉' },
+                    { zh: '巧克力', py: 'qiǎokèlì', en: 'chocolate', emoji: '🍫' },
+                    { zh: '晴', py: 'qíng', en: 'sunny', emoji: '☀️' },
+                    { zh: '秋', py: 'qiū', en: 'autumn', emoji: '🍂' },
+                    { zh: '裙子', py: 'qúnzi', en: 'skirt', emoji: '👗' },
+                    { zh: '热', py: 'rè', en: 'hot', emoji: '🥵' },
+                    { zh: '认真', py: 'rènzhēn', en: 'serious', emoji: '🧐' },
+                    { zh: '容易', py: 'róngyì', en: 'easy', emoji: '👌' },
+                ],
+                S_T: [
+                    { zh: '三', py: 'sān', en: 'three', emoji: '3️⃣' },
+                    { zh: '散步', py: 'sànbù', en: 'take a walk', emoji: '🚶' },
+                    { zh: '沙发', py: 'shāfā', en: 'sofa', emoji: '🛋️' },
+                    { zh: '商店', py: 'shāngdiàn', en: 'shop', emoji: '🛒' },
+                    { zh: '上班', py: 'shàngbān', en: 'go to work', emoji: '💼' },
+                    { zh: '上网', py: 'shàngwǎng', en: 'surf internet', emoji: '🌐' },
+                    { zh: '身体', py: 'shēntǐ', en: 'body', emoji: '🧍' },
+                    { zh: '生病', py: 'shēngbìng', en: 'feel sick', emoji: '🤒' },
+                    { zh: '生气', py: 'shēngqì', en: 'angry', emoji: '😡' },
+                    { zh: '生日', py: 'shēngrì', en: 'birthday', emoji: '🎂' },
+                    { zh: '声音', py: 'shēngyīn', en: 'sound', emoji: '🔊' },
+                    { zh: '十', py: 'shí', en: 'ten', emoji: '🔟' },
+                    { zh: '手', py: 'shǒu', en: 'hand', emoji: '✋' },
+                    { zh: '手表', py: 'shǒubiǎo', en: 'watch', emoji: '⌚' },
+                    { zh: '瘦', py: 'shòu', en: 'slim', emoji: '🦩' },
+                    { zh: '书包', py: 'shūbāo', en: 'schoolbag', emoji: '🎒' },
+                    { zh: '舒服', py: 'shūfu', en: 'comfortable', emoji: '😌' },
+                    { zh: '叔叔', py: 'shūshu', en: 'uncle', emoji: '👨' },
+                    { zh: '暑假', py: 'shǔjià', en: 'summer holiday', emoji: '🏖️' },
+                    { zh: '刷牙', py: 'shuā yá', en: 'brush teeth', emoji: '🪥' },
+                    { zh: '水', py: 'shuǐ', en: 'water', emoji: '💧' },
+                    { zh: '水果', py: 'shuǐguǒ', en: 'fruit', emoji: '🍇' },
+                    { zh: '睡觉', py: 'shuìjiào', en: 'sleep', emoji: '😴' },
+                    { zh: '孙子', py: 'sūnzi', en: 'grandson', emoji: '👦' },
+                    { zh: '太阳', py: 'tàiyáng', en: 'sun', emoji: '☀️' },
+                    { zh: '弹钢琴', py: 'tán gāngqín', en: 'play piano', emoji: '🎹' },
+                    { zh: '汤', py: 'tāng', en: 'soup', emoji: '🍲' },
+                    { zh: '糖', py: 'táng', en: 'sugar; candy', emoji: '🍬' },
+                    { zh: '桃', py: 'táo', en: 'peach', emoji: '🍑' },
+                    { zh: '讨论', py: 'tǎolùn', en: 'discuss', emoji: '💬' },
+                    { zh: '讨厌', py: 'tǎoyàn', en: 'hate', emoji: '😤' },
+                    { zh: '踢足球', py: 'tī zúqiú', en: 'play soccer', emoji: '⚽' },
+                    { zh: '体育馆', py: 'tǐyùguǎn', en: 'gym', emoji: '🏟️' },
+                    { zh: '天气', py: 'tiānqì', en: 'weather', emoji: '🌤️' },
+                    { zh: '甜', py: 'tián', en: 'sweet', emoji: '🍯' },
+                    { zh: '跳舞', py: 'tiàowǔ', en: 'dance', emoji: '💃' },
+                    { zh: '图书馆', py: 'túshūguǎn', en: 'library', emoji: '📚' },
+                    { zh: '兔子', py: 'tùzi', en: 'rabbit', emoji: '🐰' },
+                    { zh: '腿', py: 'tuǐ', en: 'leg', emoji: '🦵' },
+                ],
+                W_X: [
+                    { zh: '玩具', py: 'wánjù', en: 'toy', emoji: '🧸' },
+                    { zh: '晚上', py: 'wǎnshang', en: 'evening', emoji: '🌃' },
+                    { zh: '网球', py: 'wǎngqiú', en: 'tennis', emoji: '🎾' },
+                    { zh: '忘记', py: 'wàngjì', en: 'forget', emoji: '🤷' },
+                    { zh: '危险', py: 'wēixiǎn', en: 'dangerous', emoji: '⚠️' },
+                    { zh: '西瓜', py: 'xīguā', en: 'watermelon', emoji: '🍉' },
+                    { zh: '西红柿', py: 'xīhóngshì', en: 'tomato', emoji: '🍅' },
+                    { zh: '希望', py: 'xīwàng', en: 'hope', emoji: '🙏' },
+                    { zh: '喜欢', py: 'xǐhuan', en: 'like', emoji: '👍' },
+                    { zh: '洗手间', py: 'xǐshǒujiān', en: 'toilet', emoji: '🚻' },
+                    { zh: '洗澡', py: 'xǐzǎo', en: 'take a shower', emoji: '🚿' },
+                    { zh: '下雪', py: 'xiàxuě', en: 'snowy', emoji: '❄️' },
+                    { zh: '夏', py: 'xià', en: 'summer', emoji: '☀️' },
+                    { zh: '香蕉', py: 'xiāngjiāo', en: 'banana', emoji: '🍌' },
+                    { zh: '小心', py: 'xiǎoxīn', en: 'careful', emoji: '⚠️' },
+                    { zh: '笑', py: 'xiào', en: 'smile', emoji: '😊' },
+                    { zh: '鞋', py: 'xié', en: 'shoes', emoji: '👟' },
+                    { zh: '写', py: 'xiě', en: 'write', emoji: '✍️' },
+                    { zh: '谢谢', py: 'xièxie', en: 'thanks', emoji: '🙏' },
+                    { zh: '新闻', py: 'xīnwén', en: 'news', emoji: '📰' },
+                    { zh: '信封', py: 'xìnfēng', en: 'envelope', emoji: '✉️' },
+                    { zh: '星星', py: 'xīngxīng', en: 'star', emoji: '⭐' },
+                    { zh: '熊猫', py: 'xióngmāo', en: 'panda', emoji: '🐼' },
+                    { zh: '休息', py: 'xiūxi', en: 'rest', emoji: '🛋️' },
+                    { zh: '学生', py: 'xuésheng', en: 'student', emoji: '🧑‍🎓' },
+                    { zh: '学习', py: 'xuéxí', en: 'study', emoji: '📚' },
+                    { zh: '学校', py: 'xuéxiào', en: 'school', emoji: '🏫' },
+                ],
+                Y_Z: [
+                    { zh: '颜色', py: 'yánsè', en: 'color', emoji: '🎨' },
+                    { zh: '眼镜', py: 'yǎnjìng', en: 'glasses', emoji: '👓' },
+                    { zh: '眼睛', py: 'yǎnjing', en: 'eyes', emoji: '👀' },
+                    { zh: '羊肉', py: 'yángròu', en: 'mutton', emoji: '🥩' },
+                    { zh: '药', py: 'yào', en: 'medicine', emoji: '💊' },
+                    { zh: '钥匙', py: 'yàoshi', en: 'key', emoji: '🔑' },
+                    { zh: '爷爷', py: 'yéye', en: 'grandpa', emoji: '👴' },
+                    { zh: '衣服', py: 'yīfu', en: 'clothes', emoji: '👕' },
+                    { zh: '医生', py: 'yīshēng', en: 'doctor', emoji: '👨‍⚕️' },
+                    { zh: '医院', py: 'yīyuàn', en: 'hospital', emoji: '🏥' },
+                    { zh: '椅子', py: 'yǐzi', en: 'chair', emoji: '🪑' },
+                    { zh: '饮料', py: 'yǐnliào', en: 'drink', emoji: '🥤' },
+                    { zh: '勇敢', py: 'yǒnggǎn', en: 'brave', emoji: '🦁' },
+                    { zh: '游戏', py: 'yóuxì', en: 'game', emoji: '🎮' },
+                    { zh: '游泳', py: 'yóuyǒng', en: 'swim', emoji: '🏊' },
+                    { zh: '鱼', py: 'yú', en: 'fish', emoji: '🐟' },
+                    { zh: '雨伞', py: 'yǔsǎn', en: 'umbrella', emoji: '☂️' },
+                    { zh: '月亮', py: 'yuèliàng', en: 'moon', emoji: '🌙' },
+                    { zh: '云', py: 'yún', en: 'cloud', emoji: '☁️' },
+                    { zh: '运动', py: 'yùndòng', en: 'sport', emoji: '🏃' },
+                    { zh: '杂志', py: 'zázhì', en: 'magazine', emoji: '📖' },
+                    { zh: '再见', py: 'zàijiàn', en: 'goodbye', emoji: '👋' },
+                    { zh: '早上', py: 'zǎoshang', en: 'morning', emoji: '🌄' },
+                    { zh: '照片', py: 'zhàopiàn', en: 'photo', emoji: '🖼️' },
+                    { zh: '照相', py: 'zhàoxiàng', en: 'take photos', emoji: '📷' },
+                    { zh: '中国人', py: 'Zhōngguórén', en: 'chinese', emoji: '🇨🇳' },
+                    { zh: '周末', py: 'zhōumò', en: 'weekend', emoji: '🎉' },
+                    { zh: '祝贺', py: 'zhùhè', en: 'congrats', emoji: '🥳' },
+                    { zh: '桌子', py: 'zhuōzi', en: 'table', emoji: '🪵' },
+                    { zh: '自行车', py: 'zìxíngchē', en: 'bicycle', emoji: '🚲' },
+                    { zh: '走', py: 'zǒu', en: 'walk', emoji: '🚶' },
+                    { zh: '作业', py: 'zuòyè', en: 'assignment', emoji: '📝' },
+                ],
+            };
+
+            const startFlashcards = (catId) => {
+                setSelectedCat(catId);
+                setCardIndex(0);
+                setIsFlipped(false);
+                setView('flashcard');
+            };
+
+            const nextCard = () => {
+                setIsFlipped(false);
+                setTimeout(() => {
+                    setCardIndex((prev) => (prev + 1) % vocabulary[selectedCat].length);
+                }, 150);
+            };
+
+            const prevCard = () => {
+                setIsFlipped(false);
+                setTimeout(() => {
+                    setCardIndex((prev) => (prev - 1 + vocabulary[selectedCat].length) % vocabulary[selectedCat].length);
+                }, 150);
+            };
+
+            const totalWordsCount = Object.values(vocabulary).reduce((acc, curr) => acc + curr.length, 0);
+            const currentWord = selectedCat ? vocabulary[selectedCat][cardIndex] : null;
+
+            return (
+                <div className="min-h-screen flex flex-col transition-all duration-500 overflow-hidden">
+                    <div className="bg-white/80 backdrop-blur-md px-8 py-4 flex justify-between items-center border-b-2 border-orange-200 shrink-0">
+                        <div className="flex items-center gap-4">
+                            <span className="text-4xl">🎓</span>
+                            <div className="flex flex-col">
+                                <h1 className="text-3xl font-black text-orange-600 tracking-tight uppercase leading-none">YCT 4 Master</h1>
+                                <span className="text-xs font-bold text-orange-400 mt-1 uppercase tracking-widest">Complete Vocabulary Pack ({totalWordsCount} Words)</span>
+                            </div>
+                        </div>
+                        <button 
+                            onClick={toggleFullScreen}
+                            className="bg-orange-500 hover:bg-orange-600 text-white px-8 py-3 rounded-full font-black flex items-center gap-3 shadow-xl transition-all active:scale-95"
+                        >
+                            <Icon name="maximize" size={24} />
+                            FULLSCREEN
+                        </button>
+                    </div>
+
+                    <div className="flex-1 flex flex-col items-center justify-center p-6 w-full max-w-[1920px] mx-auto overflow-hidden">
+                        
+                        {view === 'category' && (
+                            <div className="grid grid-cols-2 lg:grid-cols-3 gap-6 w-full max-w-6xl p-4 overflow-y-auto max-h-[80vh]">
+                                {categories.map((cat) => (
+                                    <button
+                                        key={cat.id}
+                                        onClick={() => startFlashcards(cat.id)}
+                                        className={`p-10 rounded-[3rem] border-b-[12px] shadow-2xl transition-all hover:-translate-y-2 active:translate-y-2 active:border-b-4 flex flex-col items-center justify-center gap-4 group ${cat.color}`}
+                                    >
+                                        <span className="text-[100px] group-hover:scale-110 transition-transform">{cat.emoji}</span>
+                                        <span className="text-3xl font-black uppercase text-center leading-tight">{cat.name}</span>
+                                        <span className="text-xl font-bold opacity-60 bg-white/50 px-6 py-1 rounded-full">{vocabulary[cat.id].length} WORDS</span>
+                                    </button>
+                                ))}
+                            </div>
+                        )}
+
+                        {view === 'flashcard' && (
+                            <div className="w-full flex flex-col items-center">
+                                <div className="w-full max-w-5xl flex justify-between items-end mb-8 px-4">
+                                    <button 
+                                        onClick={() => setView('category')}
+                                        className="bg-white px-10 py-5 rounded-full shadow-xl text-slate-500 font-black hover:text-orange-600 hover:scale-105 transition-all flex items-center gap-4 text-2xl border-b-4 border-slate-200"
+                                    >
+                                        <Icon name="chevron-left" size={36} /> BACK
+                                    </button>
+                                    <div className="text-right">
+                                        <h2 className="text-5xl font-black text-orange-600 mb-2 uppercase tracking-tighter">{categories.find(c => c.id === selectedCat).name}</h2>
+                                        <span className="bg-white px-8 py-2 rounded-full shadow-md text-3xl font-bold text-slate-400 tracking-widest">
+                                            {cardIndex + 1} / {vocabulary[selectedCat].length}
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <div className="w-full max-w-6xl h-[600px] perspective-1000 relative">
+                                    <div 
+                                        onClick={() => setIsFlipped(!isFlipped)}
+                                        className={`relative w-full h-full transition-transform duration-700 preserve-3d cursor-pointer ${isFlipped ? 'rotate-y-180' : ''}`}
+                                    >
+                                        <div className="absolute inset-0 backface-hidden bg-white border-[12px] border-orange-100 rounded-[5rem] shadow-2xl flex flex-col items-center justify-center p-12">
+                                            {currentWord && (
+                                                <button
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        speakChinese(currentWord.zh);
+                                                    }}
+                                                    className="absolute top-10 right-10 bg-orange-500 hover:bg-orange-600 text-white rounded-full p-4 shadow-xl flex items-center justify-center"
+                                                    title="Play Chinese audio"
+                                                >
+                                                    <Icon name="volume-2" size={32} />
+                                                </button>
+                                            )}
+                                            <div className="mb-4 animate-bounce-slow h-64 flex items-center justify-center text-[220px]">
+                                                {vocabulary[selectedCat][cardIndex].emoji}
+                                            </div>
+                                            <h3 className={`font-black text-slate-800 leading-none tracking-tighter ${currentWord && currentWord.zh.length >= 4 ? 'text-[160px]' : currentWord && currentWord.zh.length === 3 ? 'text-[200px]' : 'text-[250px]'}`}>
+                                                {vocabulary[selectedCat][cardIndex].zh}
+                                            </h3>
+                                            <div className="mt-12 px-12 py-4 bg-orange-50 rounded-full text-orange-400 font-black text-2xl animate-pulse uppercase">Tap to Flip</div>
+                                        </div>
+
+                                        <div className="absolute inset-0 backface-hidden rotate-y-180 bg-orange-600 border-[12px] border-orange-400 rounded-[5rem] shadow-2xl flex flex-col items-center justify-center p-12 text-white text-center">
+                                            <p className="text-[80px] text-orange-100 font-black mb-10 tracking-[0.2em] lowercase italic">
+                                                {vocabulary[selectedCat][cardIndex].py}
+                                            </p>
+                                            <h4 className="text-[110px] font-black leading-tight drop-shadow-2xl uppercase">
+                                                {vocabulary[selectedCat][cardIndex].en}
+                                            </h4>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="flex gap-24 mt-16">
+                                    <button 
+                                        onClick={(e) => { e.stopPropagation(); prevCard(); }}
+                                        className="bg-white hover:bg-orange-50 text-orange-600 p-12 rounded-full shadow-2xl border-b-[16px] border-slate-100 active:translate-y-4 active:border-b-0 transition-all scale-125"
+                                    >
+                                        <Icon name="chevron-left" size={80} />
+                                    </button>
+                                    <button 
+                                        onClick={(e) => { e.stopPropagation(); nextCard(); }}
+                                        className="bg-orange-500 hover:bg-orange-600 text-white font-black py-10 px-32 rounded-full shadow-2xl border-b-[16px] border-orange-800 flex items-center gap-8 active:translate-y-4 active:border-b-0 transition-all text-6xl scale-125"
+                                    >
+                                        NEXT <Icon name="chevron-right" size={80} />
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
